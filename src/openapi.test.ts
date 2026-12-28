@@ -77,6 +77,71 @@ describe('OpenAPI document', () => {
     expect(byName('archived')?.schema).toMatchObject({ nullable: true });
   });
 
+  it('declares a path parameter the route has no params schema for, as a required string', () => {
+    const { app, registry } = plus(express());
+    app.get({ path: '/users/:id', query: z.object({ fields: z.string().optional() }) }, (req, res) => {
+      res.end();
+    });
+
+    expect(parametersOf(registry.generateOpenAPIDocument(), '/users/{id}')).toEqual([
+      { name: 'id', in: 'path', required: true, schema: { type: 'string' } },
+      expect.objectContaining({ name: 'fields', in: 'query' }),
+    ]);
+  });
+
+  it('keeps the params schema for the parameters it names, and declares the rest in template order', () => {
+    const { app, registry } = plus(express());
+    app.get({
+      path: '/orgs/:org/users/:id',
+      params: z.object({ id: z.coerce.number().int().openapi({ description: 'The user' }) }),
+    }, (req, res) => {
+      res.end();
+    });
+
+    const [org, id, ...rest] = parametersOf(registry.generateOpenAPIDocument(), '/orgs/{org}/users/{id}');
+
+    expect(org).toEqual({ name: 'org', in: 'path', required: true, schema: { type: 'string' } });
+    expect(id).toMatchObject({ name: 'id', in: 'path', required: true, description: 'The user', schema: { type: 'integer' } });
+    expect(rest).toEqual([]);
+  });
+
+  it('leaves a route that declares every path parameter unchanged', () => {
+    const { app, registry } = plus(express());
+    app.get({
+      path: '/users/:userId/posts/:postId',
+      params: z.object({ postId: z.string(), userId: z.string() }),
+    }, (req, res) => {
+      res.end();
+    });
+
+    // Declared order is kept when nothing is missing
+    expect(parametersOf(registry.generateOpenAPIDocument(), '/users/{userId}/posts/{postId}').map((p) => p.name))
+      .toEqual(['postId', 'userId']);
+  });
+
+  it('declares the path parameters of the path a router is mounted at', () => {
+    const { app, registry } = plus(express());
+    const { router } = plus();
+    router.get({ path: '/tracks' }, (req, res) => {
+      res.end();
+    });
+    router.get({ path: '/tracks/:ref', params: z.object({ ref: z.string().min(1) }) }, (req, res) => {
+      res.end();
+    });
+    app.use('/matchers/:instance', router);
+
+    const doc = registry.generateOpenAPIDocument();
+
+    expect(Object.keys(doc.paths)).toEqual(['/matchers/{instance}/tracks', '/matchers/{instance}/tracks/{ref}']);
+    expect(parametersOf(doc, '/matchers/{instance}/tracks')).toEqual([
+      { name: 'instance', in: 'path', required: true, schema: { type: 'string' } },
+    ]);
+    expect(parametersOf(doc, '/matchers/{instance}/tracks/{ref}')).toEqual([
+      { name: 'instance', in: 'path', required: true, schema: { type: 'string' } },
+      expect.objectContaining({ name: 'ref', in: 'path', required: true, schema: expect.objectContaining({ minLength: 1 }) }),
+    ]);
+  });
+
   it('documents coerced parameters of mounted routers', () => {
     const { app, registry } = plus(express());
     const { router } = plus();

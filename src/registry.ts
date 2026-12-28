@@ -19,7 +19,9 @@ import {
   assertCompatibleComponents,
   collectMountedDefinitions,
   documentCoercedParameters,
+  declarePathParameters,
   requirePathParameters,
+  toOpenApiPath,
 } from './utils';
 
 // Extend Zod with OpenAPI support
@@ -74,7 +76,7 @@ export function createRegistry(options: ApiOptions = {}, mounts: MountInfo[] = [
     } = options;
 
     // In the path, replace :param with {param} for OpenAPI compatibility
-    const openApiPath = path.replace(/[:*](\w+)/g, '{$1}');
+    const openApiPath = toOpenApiPath(path);
 
     // Merge the route-specific query schema with the default query schema
     let mergedQuerySchema = defaultQuerySchema;
@@ -202,7 +204,7 @@ export function createRegistry(options: ApiOptions = {}, mounts: MountInfo[] = [
       ...openApiConfig,
       ...config
     });
-    return documentCoercedParameters(requirePathParameters(document), definitions);
+    return declarePathParameters(documentCoercedParameters(requirePathParameters(document), definitions));
   }
 
   /**

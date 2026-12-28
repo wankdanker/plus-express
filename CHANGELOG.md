@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Fixed
+
+- Every path parameter is now declared in the OpenAPI document. A `:param` the route's `params` schema doesn't name, such as one in a shared prefix or in the path a router is mounted at, used to appear in the path template with no matching parameter, which is invalid OpenAPI and left clients that build requests from the document no way to fill it. It is now documented as a required string; parameters the `params` schema names are documented from the schema, as before. ([#34])
+- A router mounted at a path with parameters (`app.use('/orgs/:org', router)`) is documented under `/orgs/{org}/...` instead of the literal `/orgs/:org/...`. ([#34])
+
 ## [4.0.0] - 2026-10-28
 
 **Breaking changes:**
@@ -136,4 +141,5 @@ Initial release.
 [#21]: https://github.com/wankdanker/plus-express/pull/21
 [#23]: https://github.com/wankdanker/plus-express/pull/23
 [#24]: https://github.com/wankdanker/plus-express/pull/24
+[#34]: https://github.com/wankdanker/plus-express/pull/34
 [GHSA-w686-3925-7pp4]: https://github.com/wankdanker/plus-express/security/advisories/GHSA-w686-3925-7pp4

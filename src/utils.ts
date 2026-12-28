@@ -118,7 +118,7 @@ export function collectMountedDefinitions(mounts: MountInfo[], prefix = ''): Def
         return def;
       }
       const routePath = def.route.path.startsWith('/') ? def.route.path.substring(1) : def.route.path;
-      return { ...def, route: { ...def.route, path: `${mountPath}/${routePath}` } };
+      return { ...def, route: { ...def.route, path: toOpenApiPath(`${mountPath}/${routePath}`) } };
     });
 
     return [definitions, ...(nestedMounts ? collectMountedDefinitions(nestedMounts, mountPath) : [])];
@@ -151,6 +151,79 @@ export function assertCompatibleComponents(definitionSets: Definition[][]): void
       });
     });
   });
+}
+
+/**
+ * Converts an Express path to an OpenAPI path template: `/users/:id` → `/users/{id}`.
+ *
+ * @param path Express route or mount path
+ * @returns The OpenAPI path
+ */
+export function toOpenApiPath(path: string): string {
+  return path.replace(/[:*](\w+)/g, '{$1}');
+}
+
+type ParameterOrRef = NonNullable<NonNullable<OpenAPIDocument['paths'][string]['get']>['parameters']>[number];
+
+/**
+ * The name and location of a parameter, following a `$ref` into `components.parameters`
+ */
+function parameterKey(document: OpenAPIDocument, parameter: ParameterOrRef): { name: string; in: string } | undefined {
+  if ('$ref' in parameter) {
+    const prefix = '#/components/parameters/';
+    if (!parameter.$ref.startsWith(prefix)) return undefined;
+    const target = document.components?.parameters?.[parameter.$ref.slice(prefix.length)];
+    return target && !('$ref' in target) ? { name: target.name, in: target.in } : undefined;
+  }
+  return { name: parameter.name, in: parameter.in };
+}
+
+/**
+ * Declares every placeholder in a path template that the route's `params` schema doesn't name,
+ * as OpenAPI requires: a `{name}` from a route's own path, or from the path a router is mounted
+ * at. Each one is documented as `{ name, in: 'path', required: true, schema: { type: 'string' } }`,
+ * which is what Express passes to the handler. A parameter the `params` schema names is kept as
+ * it is. When anything is added, the operation's path parameters are put in template order,
+ * ahead of its other parameters; an operation that already declares every placeholder is left
+ * unchanged.
+ *
+ * @param document Generated OpenAPI document (modified in place)
+ * @returns The same document
+ */
+export function declarePathParameters(document: OpenAPIDocument): OpenAPIDocument {
+  const methods = ['get', 'put', 'post', 'delete', 'options', 'head', 'patch', 'trace'] as const;
+
+  Object.entries(document.paths ?? {}).forEach(([path, pathItem]) => {
+    const names = [...path.matchAll(/\{([^}/]+)\}/g)].map((match) => match[1]);
+    if (names.length === 0) return;
+    const pathLevel = new Set<string>();
+    (pathItem.parameters ?? []).forEach((p) => {
+      const key = parameterKey(document, p);
+      if (key?.in === 'path') pathLevel.add(key.name);
+    });
+
+    methods.forEach((method) => {
+      const operation = pathItem[method];
+      if (!operation) return;
+      const parameters = operation.parameters ?? [];
+      const declared = new Map<string, ParameterOrRef>();
+      parameters.forEach((p) => {
+        const key = parameterKey(document, p);
+        if (key?.in === 'path') declared.set(key.name, p);
+      });
+      const missing = names.filter((name) => !declared.has(name) && !pathLevel.has(name));
+      if (missing.length === 0) return;
+
+      const inTemplateOrder = names.flatMap((name): ParameterOrRef[] => {
+        if (pathLevel.has(name)) return [];
+        return [declared.get(name) ?? { name, in: 'path', required: true, schema: { type: 'string' } }];
+      });
+      const others = parameters.filter((p) => !inTemplateOrder.includes(p));
+      operation.parameters = [...inTemplateOrder, ...others];
+    });
+  });
+
+  return document;
 }
 
 /**

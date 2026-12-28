@@ -52,17 +52,17 @@
   "devDependencies": {
     "@types/express": "^5.0.6",
     "@types/extend": "^3.0.4",
-    "@types/node": "^26.6.5",
+    "@types/node": "^26.6.12",
     "@types/supertest": "^7.2.1",
-    "@vitest/coverage-v8": "^5.0.5",
+    "@vitest/coverage-v8": "^5.1.2",
     "express": "^5.3.0",
-    "oxlint": "^1.89.0",
-    "oxlint-tsgolint": "^7.0.2004",
-    "supertest": "^7.3.1",
-    "tsx": "^4.23.15",
+    "oxlint": "^1.98.0",
+    "oxlint-tsgolint": "^7.1.2000",
+    "supertest": "^7.3.2",
+    "tsx": "^4.23.16",
     "typescript": "^7.0.2",
-    "vite": "^8.3.5",
-    "vitest": "^5.0.5"
+    "vite": "^8.4.5",
+    "vitest": "^5.1.2"
   },
   "packageManager": "pnpm@10.34.7+sha512.ba98abc585539933375b5971f4bc6d6c73a1b4b7edc4a879e7d102fe5423d1e02309d67c60a11f04955093a96e521ad9c3b138cdd654ca5be563f378b3ae48bd"
 }

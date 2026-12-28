@@ -38,7 +38,7 @@ Everything lives in `src/`. The main moving parts:
 - Query and header schemas are always run, merged with the defaults. Missing required headers fail validation. Header names the schema declares are looked up case-insensitively (Node lowercases incoming names).
 - On failure, the middleware calls `next(err)` with `err.status = 400`, `err.message = 'Validation failed'`, `err.errors` set to the Zod issues, and `err.cause` set to the `ZodError`. It does not send a response itself, so formatting is left to the app's error handler. Errors that aren't a `ZodError` (e.g. a throwing `.transform()`) are passed to `next()` unchanged.
 
-After generation, `requirePathParameters` and `documentCoercedParameters` (`utils.ts`) correct parameter docs that zod-to-openapi infers by test-parsing: `z.coerce.*` schemas accept `null` and so come out optional and nullable.
+After generation, `requirePathParameters` and `documentCoercedParameters` (`utils.ts`) correct parameter docs that zod-to-openapi infers by test-parsing: `z.coerce.*` schemas accept `null` and so come out optional and nullable. Then `declarePathParameters` adds every `{placeholder}` in a path that no parameter declares (one the `params` schema doesn't name, or one from a mount path) as a required string, since zod-to-openapi documents only what `params` names. Route and mount paths both go through `toOpenApiPath` (`:param` → `{param}`).
 
 ### Known gaps
 - Routers mounted under a RegExp path are documented as if mounted at the root, since OpenAPI can't express the pattern.

@@ -360,6 +360,8 @@ app.use('/api-docs', swaggerUi.serve, swaggerUi.setup(null, {
 }));
 ```
 
+Every `:param` in a route's path, or in the path a router is mounted at, is documented as a path parameter. A parameter the route's `params` schema names is documented from that schema; any other is documented as a required string, which is what Express passes to the handler. So `app.use('/orgs/:org', router)` documents `org` on each of the router's routes, and a route can describe a parameter, or give it a stricter type, by naming it in `params`.
+
 ## API Reference
 
 ### plus()

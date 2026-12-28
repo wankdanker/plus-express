@@ -7,6 +7,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+## [4.0.1] - 2026-12-28
+
 ### Fixed
 
 - Every path parameter is now declared in the OpenAPI document. A `:param` the route's `params` schema doesn't name, such as one in a shared prefix or in the path a router is mounted at, used to appear in the path template with no matching parameter, which is invalid OpenAPI and left clients that build requests from the document no way to fill it. It is now documented as a required string; parameters the `params` schema names are documented from the schema, as before. ([#34])
@@ -124,7 +126,8 @@ Initial release.
 - Chainable registry configuration: `setInfo`, `addServer`, `setDefaultQuerySchema`, `setDefaultHeaderSchema`, `setDefaultResponses`, and `registerSecurityScheme`.
 - Supports Zod 4 and Express 4 or 5.
 
-[Unreleased]: https://github.com/wankdanker/plus-express/compare/v4.0.0...HEAD
+[Unreleased]: https://github.com/wankdanker/plus-express/compare/v4.0.1...HEAD
+[4.0.1]: https://github.com/wankdanker/plus-express/compare/v4.0.0...v4.0.1
 [4.0.0]: https://github.com/wankdanker/plus-express/compare/v3.1.0...v4.0.0
 [3.1.0]: https://github.com/wankdanker/plus-express/compare/v3.0.0...v3.1.0
 [3.0.0]: https://github.com/wankdanker/plus-express/compare/v2.1.1...v3.0.0
